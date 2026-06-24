@@ -1,0 +1,33 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.env
+.env.local
+.env.*.local
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+.DS_Store
+Thumbs.db
+*.jks
+*.apk
+*.aab
+*.ipa
+expo-env.d.ts
+.metro-health-check*
+npm-debug.*
+*.tsbuildinfo
+coverage/
+
+# Hasil `expo prebuild` — managed workflow, jangan commit native project
+/ios/
+/android/
+
+# Kredensial EAS (signing key, dst) kalau ke-generate lokal
+credentials.json
+
+# Cache React Native Tools extension VSCode
+.vscode/.react
