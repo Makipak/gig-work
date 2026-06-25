@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, Pressable, FlatList } from "react-native";
 import { Link } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Plus, ChevronRight } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
@@ -27,6 +28,7 @@ function formatRupiah(amount: number) {
 }
 
 export default function MyTasksScreen() {
+  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>("posted");
   const userId = useAuthStore((s) => s.user?.id);
 
@@ -64,7 +66,7 @@ export default function MyTasksScreen() {
 
   return (
     <View className="flex-1 bg-gray-100">
-      <View className="bg-white shadow-sm">
+      <View className="bg-white shadow-sm" style={{ paddingTop: insets.top }}>
         <View className="px-4 pt-3 pb-3.5">
           <Text className="text-xl font-bold text-gray-900 mb-3">Task Saya</Text>
           <View className="flex-row bg-gray-100 rounded-[10px] p-1">

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, Alert } from "react-native";
+import { View, Text, TextInput, Pressable, Alert, Image } from "react-native";
 import { Link } from "expo-router";
-import { MapPin, EyeOff, Eye } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EyeOff, Eye } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginScreen() {
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -25,13 +27,15 @@ export default function LoginScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white">
+    <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
       <View className="h-[340px] bg-primary items-center justify-center relative overflow-hidden">
         <View className="absolute -top-10 -right-10 w-[180px] h-[180px] rounded-full bg-white/10" />
         <View className="absolute -bottom-5 -left-8 w-[120px] h-[120px] rounded-full bg-white/5" />
-        <View className="w-20 h-20 bg-white/20 rounded-[20px] items-center justify-center mb-5">
-          <MapPin size={40} color="white" strokeWidth={2.5} />
-        </View>
+        <Image
+          source={require("../../assets/icon.png")}
+          className="w-20 h-20 rounded-[20px] mb-5"
+          style={{ shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}
+        />
         <Text className="text-white text-3xl font-extrabold mb-2.5">GigWork</Text>
         <Text className="text-white/70 text-sm">Dapet duit dari hal kecil di sekitarmu</Text>
       </View>

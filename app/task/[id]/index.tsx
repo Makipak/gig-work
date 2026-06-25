@@ -1,6 +1,7 @@
 import { View, Text, Pressable, Alert, ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Users, Star } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
@@ -31,6 +32,7 @@ function initials(name: string) {
 
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
   const queryClient = useQueryClient();
@@ -147,7 +149,7 @@ export default function TaskDetailScreen() {
         )}
       </ScrollView>
 
-      <View className="px-4 py-3 border-t border-gray-100">
+      <View className="px-4 pt-3 border-t border-gray-100" style={{ paddingBottom: 12 + insets.bottom }}>
         {isOwnTask ? (
           <Pressable
             className="h-[52px] bg-gray-800 rounded-xl items-center justify-center"

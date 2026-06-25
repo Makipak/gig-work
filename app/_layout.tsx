@@ -2,6 +2,7 @@ import "../global.css";
 import { useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { queryClient } from "@/lib/queryClient";
 import { useAuthStore, initAuthListener } from "@/stores/authStore";
 import { NotificationProvider } from "@/providers/NotificationProvider";
@@ -48,10 +49,12 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <NotificationProvider>
-        <RootLayoutNav />
-      </NotificationProvider>
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <NotificationProvider>
+          <RootLayoutNav />
+        </NotificationProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

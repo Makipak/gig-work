@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { View, Text, FlatList, ActivityIndicator, RefreshControl, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNearbyTasks } from "@/hooks/useNearbyTasks";
 import { TaskCard } from "@/components/TaskCard";
 
 const RADIUS_OPTIONS_KM = [1, 3, 5, 10];
 
 export default function ExploreScreen() {
+  const insets = useSafeAreaInsets();
   const [radiusKm, setRadiusKm] = useState(3);
   const { data: tasks, isLoading, isError, error, refetch, isRefetching } = useNearbyTasks(radiusKm * 1000);
 
@@ -27,7 +29,7 @@ export default function ExploreScreen() {
 
   return (
     <View className="flex-1 bg-gray-100">
-      <View className="bg-white shadow-sm">
+      <View className="bg-white shadow-sm" style={{ paddingTop: insets.top }}>
         <View className="px-4 pt-3 pb-2.5">
           <Text className="text-xl font-bold text-gray-900">Task di Sekitarmu</Text>
         </View>

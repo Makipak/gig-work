@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, Alert, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Minus, Plus, MapPin } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
@@ -17,6 +18,7 @@ const CATEGORIES = [
 
 export default function CreateTaskScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const userId = useAuthStore((s) => s.user?.id);
 
   const [title, setTitle] = useState("");
@@ -72,7 +74,11 @@ export default function CreateTaskScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="p-4 pb-10">
+    <ScrollView
+      className="flex-1 bg-white"
+      contentContainerClassName="p-4"
+      contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
+    >
       <View className="mb-3.5">
         <Text className="text-sm font-semibold text-gray-700 mb-2">Judul Task</Text>
         <TextInput

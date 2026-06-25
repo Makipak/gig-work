@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Star, User, ClipboardList, HelpCircle, LogOut, ChevronRight } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
@@ -44,6 +45,7 @@ function MenuRow({
 }
 
 export default function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const userId = useAuthStore((s) => s.user?.id);
   const signOut = useAuthStore((s) => s.signOut);
 
@@ -66,19 +68,23 @@ export default function ProfileScreen() {
     queryKey: ["my-completed-tasks-count", userId],
     queryFn: async () => {
       if (!userId) throw new Error("User belum login");
-      const { data, error } = await supabase
+      // head:true + count:"exact" — Postgres yang hitung & filter (lewat inner join
+      // ke tasks), client cuma terima angkanya. Sebelumnya semua row ke-fetch dulu
+      // lalu difilter di JS, jadi makin lambat seiring jumlah lamaran bertambah.
+      const { count, error } = await supabase
         .from("task_claims")
-        .select("id, tasks(status)")
+        .select("id, tasks!inner(status)", { count: "exact", head: true })
         .eq("worker_id", userId)
-        .eq("status", "accepted");
+        .eq("status", "accepted")
+        .in("tasks.status", ["completed", "confirmed"]);
       if (error) throw error;
-      return (data ?? []).filter((c: any) => ["completed", "confirmed"].includes(c.tasks?.status)).length;
+      return count ?? 0;
     },
     enabled: !!userId,
   });
 
   return (
-    <View className="flex-1 bg-gray-100">
+    <View className="flex-1 bg-gray-100" style={{ paddingTop: insets.top }}>
       <View className="h-[220px] bg-primary items-center justify-center relative">
         <View className="w-20 h-20 rounded-full bg-white shadow-md items-center justify-center mb-3">
           <Text className="text-primary font-bold text-2xl">

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { View, Text } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { GiftedChat, type IMessage } from "react-native-gifted-chat";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { GiftedChat, Bubble, type IMessage } from "react-native-gifted-chat";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -16,6 +17,19 @@ function toGiftedMessage(row: any): IMessage {
   };
 }
 
+// GiftedChat ngasih _id lokal acak ke pesan yang baru diketik (beda dari uuid
+// yang nanti di-generate Postgres). Karena dedup di listener realtime
+// nyocokin _id, mismatch ini bikin pesan kekirim sekilas jadi dua bubble
+// sebelum akhirnya... nggak pernah ke-dedup juga. Makanya id-nya kita generate
+// sendiri di client, dipakai sama-sama buat optimistic message & insert ke DB.
+function generateMessageId() {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -27,6 +41,7 @@ function initials(name: string) {
 
 export default function ChatScreen() {
   const { taskId } = useLocalSearchParams<{ taskId: string }>();
+  const insets = useSafeAreaInsets();
   const userId = useAuthStore((s) => s.user?.id);
   const [messages, setMessages] = useState<IMessage[]>([]);
 
@@ -102,9 +117,11 @@ export default function ChatScreen() {
       const [msg] = newMessages;
       if (!userId) return; // defensif — screen ini cuma keakses kalau sudah login
 
-      setMessages((prev) => GiftedChat.append(prev, newMessages)); // optimistic update
+      const id = generateMessageId();
+      setMessages((prev) => GiftedChat.append(prev, [{ ...msg, _id: id }])); // optimistic update
 
       const { error } = await supabase.from("messages").insert({
+        id,
         task_id: taskId,
         sender_id: userId,
         content: msg.text,
@@ -112,7 +129,7 @@ export default function ChatScreen() {
 
       if (error) {
         // rollback optimistic update kalau insert gagal (misal RLS nolak karena belum accepted)
-        setMessages((prev) => prev.filter((m) => m._id !== msg._id));
+        setMessages((prev) => prev.filter((m) => m._id !== id));
       }
     },
     [taskId, userId]
@@ -133,7 +150,21 @@ export default function ChatScreen() {
           </View>
         </View>
       )}
-      <GiftedChat messages={messages} onSend={onSend} user={{ _id: userId ?? "" }} />
+      <GiftedChat
+        messages={messages}
+        onSend={onSend}
+        user={{ _id: userId ?? "" }}
+        bottomOffset={insets.bottom}
+        renderBubble={(props) => (
+          <Bubble
+            {...props}
+            wrapperStyle={{
+              right: { backgroundColor: "#16A34A" },
+              left: { backgroundColor: "#F3F4F6" },
+            }}
+          />
+        )}
+      />
     </View>
   );
 }

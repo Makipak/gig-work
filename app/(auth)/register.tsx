@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { View, Text, TextInput, Pressable, Alert, ScrollView } from "react-native";
 import { Link } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EyeOff, Eye } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 
 export default function RegisterScreen() {
+  const insets = useSafeAreaInsets();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -42,14 +44,12 @@ export default function RegisterScreen() {
 
     // 2. Insert profile publik + simpan nomor telepon di tabel private terpisah
     //    (phone TIDAK pernah ditampilkan ke user lain — lihat schema.sql)
-    const { error: profileError } = await supabase.from("profiles").insert({
-      id: data.user.id,
-      full_name: fullName,
-    });
-
-    const { error: phoneError } = await supabase
-      .from("profile_private")
-      .insert({ profile_id: data.user.id, phone });
+    // Dijalankan paralel (Promise.all) karena dua insert ini independen satu sama
+    // lain — sebelumnya sequential, nambah satu round-trip network yang nggak perlu.
+    const [{ error: profileError }, { error: phoneError }] = await Promise.all([
+      supabase.from("profiles").insert({ id: data.user.id, full_name: fullName }),
+      supabase.from("profile_private").insert({ profile_id: data.user.id, phone }),
+    ]);
 
     setIsSubmitting(false);
 
@@ -62,7 +62,11 @@ export default function RegisterScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="px-6 pt-12 pb-10">
+    <ScrollView
+      className="flex-1 bg-white"
+      contentContainerClassName="px-6 pb-10"
+      contentContainerStyle={{ paddingTop: insets.top + 24 }}
+    >
       <Text className="text-[28px] font-bold text-gray-900 mb-5">Daftar Akun</Text>
 
       <View className="mb-4">

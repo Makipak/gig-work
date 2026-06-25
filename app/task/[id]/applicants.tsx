@@ -1,12 +1,14 @@
 import { View, Text, FlatList, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTaskApplications, useRespondToApplication } from "@/hooks/useTaskApplications";
 import { ApplicantCard } from "@/components/ApplicantCard";
 import { supabase } from "@/lib/supabase";
 
 export default function ApplicantsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data: applications, isLoading } = useTaskApplications(id);
   const { mutate: respond, isPending } = useRespondToApplication(id);
@@ -54,6 +56,7 @@ export default function ApplicantsScreen() {
         data={applications}
         keyExtractor={(item) => item.id}
         contentContainerClassName="p-4"
+        contentContainerStyle={{ paddingBottom: 16 + insets.bottom }}
         renderItem={({ item }: { item: any }) => (
           <ApplicantCard
             fullName={item.profiles.full_name}
