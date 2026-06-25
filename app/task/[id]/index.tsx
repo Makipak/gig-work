@@ -49,6 +49,24 @@ export default function TaskDetailScreen() {
     enabled: !!id,
   });
 
+  // Status lamaran worker sendiri untuk task ini — dipakai buat nentuin tombol
+  // di bawah (apply / nunggu konfirmasi / ditolak / chat kalau sudah diterima).
+  const { data: myApplication } = useQuery({
+    queryKey: ["my-application", id, userId],
+    queryFn: async () => {
+      if (!userId) throw new Error("User belum login");
+      const { data, error } = await supabase
+        .from("task_claims")
+        .select("id, status")
+        .eq("task_id", id)
+        .eq("worker_id", userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id && !!userId && task?.poster_id !== userId,
+  });
+
   const { mutate: applyToTask, isPending } = useMutation({
     mutationFn: async () => {
       if (!userId) throw new Error("User belum login");
@@ -59,6 +77,7 @@ export default function TaskDetailScreen() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["task", id] });
+      queryClient.invalidateQueries({ queryKey: ["my-application", id, userId] });
       queryClient.invalidateQueries({ queryKey: ["my-applications"] });
       Alert.alert("Berhasil", "Lamaran kamu sudah dikirim. Tunggu konfirmasi dari poster.");
     },
@@ -136,6 +155,21 @@ export default function TaskDetailScreen() {
           >
             <Text className="text-white font-bold text-base">Lihat Pelamar</Text>
           </Pressable>
+        ) : myApplication?.status === "accepted" ? (
+          <Pressable
+            className="h-[52px] bg-primary rounded-xl items-center justify-center"
+            onPress={() => router.push(`/chat/${id}`)}
+          >
+            <Text className="text-white font-bold text-base">Chat dengan Poster</Text>
+          </Pressable>
+        ) : myApplication?.status === "pending" ? (
+          <View className="h-[52px] bg-gray-100 rounded-xl items-center justify-center">
+            <Text className="text-gray-500 font-bold text-base">Menunggu Konfirmasi</Text>
+          </View>
+        ) : myApplication?.status === "rejected" ? (
+          <View className="h-[52px] bg-gray-100 rounded-xl items-center justify-center">
+            <Text className="text-gray-400 font-bold text-base">Lamaran Ditolak</Text>
+          </View>
         ) : (
           <Pressable
             className="h-[52px] bg-primary rounded-xl items-center justify-center"
