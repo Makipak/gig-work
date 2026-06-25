@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx eas-cli build:view *)",
+      "Bash(npx expo export *)"
+    ]
+  }
+}
