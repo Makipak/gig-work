@@ -162,6 +162,7 @@ export default function ChatScreen() {
         messages={messages}
         onSend={onSend}
         user={{ _id: userId ?? "" }}
+        renderAvatar={null}
         renderBubble={(props) => (
           <Bubble
             {...props}
