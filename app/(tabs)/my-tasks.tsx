@@ -101,10 +101,7 @@ export default function MyTasksScreen() {
         renderItem={({ item }: { item: any }) => {
           const task = mode === "posted" ? item : item.tasks;
           const status = mode === "posted" ? task.status : item.status;
-          const href =
-            mode === "posted"
-              ? ({ pathname: "/task/[id]/applicants", params: { id: task.id } } as const)
-              : ({ pathname: "/task/[id]", params: { id: task.id } } as const);
+          const href = { pathname: "/task/[id]", params: { id: task.id } } as const;
           const statusStyle = STATUS_STYLE[status] ?? STATUS_STYLE.completed;
           const applicantCount = mode === "posted" ? item.task_claims?.[0]?.count ?? 0 : null;
           const priceMuted = status === "completed" || status === "confirmed" || status === "cancelled";

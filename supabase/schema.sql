@@ -76,7 +76,10 @@ create table reviews (
   rating smallint not null check (rating between 1 and 5),
   comment text,
   created_at timestamptz not null default now(),
-  unique (task_id, reviewer_id) -- satu pihak cuma bisa review sekali per task
+  -- satu pihak cuma bisa review SATU KALI per lawan di task yang sama (bukan
+  -- per task) — penting buat task dengan slots_needed > 1, poster harus bisa
+  -- rating setiap worker yang diterima, bukan cuma satu lalu kehabisan slot.
+  unique (task_id, reviewer_id, reviewee_id)
 );
 
 -- Chat in-app, scoped per task (room = task_id), bukan general direct message.

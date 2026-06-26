@@ -69,6 +69,45 @@ export default function TaskDetailScreen() {
     enabled: !!id && !!userId && task?.poster_id !== userId,
   });
 
+  const isOwnTask = !!task && task.poster_id === userId;
+  const isTaskDone = task?.status === "completed" || task?.status === "confirmed";
+
+  // Poster: berapa pelamar yang diterima — dipakai buat nentuin kapan "Tandai
+  // Selesai" boleh ditekan dan ke berapa orang rating harus dikirim.
+  const { data: acceptedCount } = useQuery({
+    queryKey: ["task-accepted-count", id],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("task_claims")
+        .select("id", { count: "exact", head: true })
+        .eq("task_id", id)
+        .eq("status", "accepted");
+      if (error) throw error;
+      return count ?? 0;
+    },
+    enabled: !!id && isOwnTask,
+  });
+
+  // Reviewee yang udah dirating sama user ini (poster ke worker, atau worker ke
+  // poster) untuk task ini — buat nentuin tombol rating masih perlu tampil atau nggak.
+  const { data: myReviewedIds } = useQuery({
+    queryKey: ["task-rate-done", id, userId],
+    queryFn: async () => {
+      if (!userId) throw new Error("User belum login");
+      const { data, error } = await supabase
+        .from("reviews")
+        .select("reviewee_id")
+        .eq("task_id", id)
+        .eq("reviewer_id", userId);
+      if (error) throw error;
+      return (data ?? []).map((r) => r.reviewee_id);
+    },
+    enabled: !!id && !!userId && isTaskDone,
+  });
+
+  const hasRatedPoster = !!task && (myReviewedIds ?? []).includes(task.poster_id);
+  const allWorkersRated = (acceptedCount ?? 0) > 0 && (myReviewedIds?.length ?? 0) >= (acceptedCount ?? 0);
+
   const { mutate: applyToTask, isPending } = useMutation({
     mutationFn: async () => {
       if (!userId) throw new Error("User belum login");
@@ -86,6 +125,19 @@ export default function TaskDetailScreen() {
     onError: (error: any) => Alert.alert("Gagal apply", error.message),
   });
 
+  const { mutate: markComplete, isPending: isMarkingComplete } = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("tasks").update({ status: "completed" }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["task", id] });
+      queryClient.invalidateQueries({ queryKey: ["my-tasks", "posted", userId] });
+      router.push(`/task/${id}/rate`);
+    },
+    onError: (error: any) => Alert.alert("Gagal menandai selesai", error.message),
+  });
+
   if (isLoading || !task) {
     return (
       <View className="flex-1 items-center justify-center bg-white">
@@ -94,7 +146,6 @@ export default function TaskDetailScreen() {
     );
   }
 
-  const isOwnTask = task.poster_id === userId;
   const poster = task.profiles as { full_name: string; rating_avg: number; rating_count: number } | null;
 
   return (
@@ -149,21 +200,68 @@ export default function TaskDetailScreen() {
         )}
       </ScrollView>
 
-      <View className="px-4 pt-3 border-t border-gray-100" style={{ paddingBottom: 12 + insets.bottom }}>
+      <View className="px-4 pt-3 border-t border-gray-100 gap-2" style={{ paddingBottom: 12 + insets.bottom }}>
         {isOwnTask ? (
-          <Pressable
-            className="h-[52px] bg-gray-800 rounded-xl items-center justify-center"
-            onPress={() => router.push(`/task/${id}/applicants`)}
-          >
-            <Text className="text-white font-bold text-base">Lihat Pelamar</Text>
-          </Pressable>
+          <>
+            <Pressable
+              className="h-[52px] bg-gray-800 rounded-xl items-center justify-center"
+              onPress={() => router.push(`/task/${id}/applicants`)}
+            >
+              <Text className="text-white font-bold text-base">Lihat Pelamar</Text>
+            </Pressable>
+
+            {!isTaskDone && (acceptedCount ?? 0) > 0 && (
+              <Pressable
+                className="h-[52px] bg-primary rounded-xl items-center justify-center"
+                onPress={() => markComplete()}
+                disabled={isMarkingComplete}
+              >
+                <Text className="text-white font-bold text-base">
+                  {isMarkingComplete ? "Memproses..." : "Tandai Selesai"}
+                </Text>
+              </Pressable>
+            )}
+
+            {isTaskDone && !allWorkersRated && (
+              <Pressable
+                className="h-[52px] bg-primary rounded-xl items-center justify-center"
+                onPress={() => router.push(`/task/${id}/rate`)}
+              >
+                <Text className="text-white font-bold text-base">Beri Rating ke Pelamar</Text>
+              </Pressable>
+            )}
+
+            {isTaskDone && allWorkersRated && (
+              <View className="h-[52px] bg-gray-100 rounded-xl items-center justify-center">
+                <Text className="text-gray-500 font-bold text-base">Semua Pelamar Sudah Dirating</Text>
+              </View>
+            )}
+          </>
         ) : myApplication?.status === "accepted" ? (
-          <Pressable
-            className="h-[52px] bg-primary rounded-xl items-center justify-center"
-            onPress={() => router.push(`/chat/${id}`)}
-          >
-            <Text className="text-white font-bold text-base">Chat dengan Poster</Text>
-          </Pressable>
+          <>
+            {isTaskDone && !hasRatedPoster && (
+              <Pressable
+                className="h-[52px] bg-primary rounded-xl items-center justify-center"
+                onPress={() => router.push(`/task/${id}/rate`)}
+              >
+                <Text className="text-white font-bold text-base">Beri Rating ke Poster</Text>
+              </Pressable>
+            )}
+            <Pressable
+              className={`h-[52px] rounded-xl items-center justify-center ${
+                isTaskDone && !hasRatedPoster ? "bg-gray-100" : "bg-primary"
+              }`}
+              onPress={() => router.push(`/chat/${id}`)}
+            >
+              <Text
+                className={`font-bold text-base ${
+                  isTaskDone && !hasRatedPoster ? "text-gray-700" : "text-white"
+                }`}
+              >
+                Chat dengan Poster
+              </Text>
+            </Pressable>
+          </>
         ) : myApplication?.status === "pending" ? (
           <View className="h-[52px] bg-gray-100 rounded-xl items-center justify-center">
             <Text className="text-gray-500 font-bold text-base">Menunggu Konfirmasi</Text>

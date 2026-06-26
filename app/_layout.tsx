@@ -37,6 +37,7 @@ function RootLayoutNav() {
       <Stack.Screen name="task/[id]/index" options={{ headerShown: true, title: "Detail Task" }} />
       <Stack.Screen name="task/create" options={{ headerShown: true, title: "Buat Task" }} />
       <Stack.Screen name="task/[id]/applicants" options={{ headerShown: true, title: "Pelamar" }} />
+      <Stack.Screen name="task/[id]/rate" options={{ headerShown: true, title: "Beri Rating" }} />
       <Stack.Screen name="chat/[taskId]" options={{ headerShown: true, title: "Chat" }} />
     </Stack>
   );
