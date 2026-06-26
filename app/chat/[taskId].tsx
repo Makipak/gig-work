@@ -3,7 +3,15 @@ import { View, Text } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GiftedChat, Bubble, type IMessage } from "react-native-gifted-chat";
+import {
+  GiftedChat,
+  Bubble,
+  InputToolbar,
+  Composer,
+  Send,
+  type IMessage,
+} from "react-native-gifted-chat";
+import { Send as SendIcon } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -154,7 +162,6 @@ export default function ChatScreen() {
         messages={messages}
         onSend={onSend}
         user={{ _id: userId ?? "" }}
-        bottomOffset={insets.bottom}
         renderBubble={(props) => (
           <Bubble
             {...props}
@@ -163,6 +170,45 @@ export default function ChatScreen() {
               left: { backgroundColor: "#F3F4F6" },
             }}
           />
+        )}
+        renderInputToolbar={(props) => (
+          <InputToolbar
+            {...props}
+            containerStyle={{
+              borderTopWidth: 1,
+              borderTopColor: "#E5E7EB",
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: 10 + insets.bottom,
+              marginLeft: 0,
+              marginRight: 0,
+            }}
+            primaryStyle={{ alignItems: "center" }}
+          />
+        )}
+        renderComposer={(props) => (
+          <Composer
+            {...props}
+            textInputStyle={{
+              flex: 1,
+              backgroundColor: "#F3F4F6",
+              borderRadius: 24,
+              paddingHorizontal: 16,
+              paddingTop: 10,
+              paddingBottom: 10,
+              marginLeft: 0,
+              marginRight: 8,
+              fontSize: 15,
+              lineHeight: 20,
+            }}
+          />
+        )}
+        renderSend={(props) => (
+          <Send {...props} containerStyle={{ justifyContent: "center", alignItems: "center" }}>
+            <View className="w-11 h-11 rounded-full bg-primary items-center justify-center">
+              <SendIcon size={20} color="white" />
+            </View>
+          </Send>
         )}
       />
     </View>

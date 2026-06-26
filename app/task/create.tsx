@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, Pressable, Alert, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Minus, Plus, MapPin } from "lucide-react-native";
 import { supabase } from "@/lib/supabase";
@@ -19,6 +20,7 @@ const CATEGORIES = [
 export default function CreateTaskScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id);
 
   const [title, setTitle] = useState("");
@@ -70,6 +72,9 @@ export default function CreateTaskScreen() {
       return;
     }
 
+    // Tanpa ini, list "Saya Posting" di My Tasks nggak nampilin task baru
+    // sampai staleTime (30s) lewat — kerasa kayak card-nya lama muncul.
+    queryClient.invalidateQueries({ queryKey: ["my-tasks", "posted", userId] });
     router.back();
   }
 
